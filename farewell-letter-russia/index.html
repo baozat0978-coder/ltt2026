@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2b1e16">
+  <title>Gửi Thành — Một lá thư nhỏ trước ngày lên đường</title>
+
+  <!-- Google Fonts: Texturina (thư pháp ngòi phẳng kiểu Foundational hỗ trợ tiếng Việt), Alex Brush (chữ ký) & Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Lora:ital,wght@0,400;0,500;1,400&family=Texturina:ital,opsz,wght@0,12..72,400..500;1,12..72,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* =========================================================================
+       1. BIẾN CSS TOÀN CỤC (Dễ dàng tùy chỉnh bảng màu, giấy, mực, dòng kẻ)
+       ========================================================================= */
+    :root {
+      /* Nền gỗ ấm & ánh sáng không gian */
+      --bg-wood-center: #4a3527;
+      --bg-wood-mid: #322219;
+      --bg-wood-edge: #1c120d;
+      --bg-vignette: rgba(12, 7, 4, 0.58);
+
+      /* Phong bì bên ngoài (tông kem ngà ấm) */
+      --env-paper-light: #fcf6e8;
+      --env-paper-base: #f4e8cf;
+      --env-paper-edge: #e5d4b2;
+      --env-lining: #fdfbf6;
+      --env-seam: rgba(138, 108, 72, 0.22);
+      --env-ink: #5a402e;
+      --env-ink-muted: #7c624e;
+      --card-seal-red: #8b2f28;
+
+      /* Tờ giấy viết thư retro */
+      --paper-light: #F3E9CF;
+      --paper-base: #EFE3C4;
+      --paper-edge: #E4D2A7;
+      --paper-stain: rgba(168, 129, 72, 0.085);
+      --paper-crease: rgba(112, 82, 46, 0.16);
+      --paper-shadow: rgba(14, 8, 4, 0.45);
+
+      /* Dòng kẻ ngang, lề đỏ & màu mực */
+      --line-color: rgba(108, 124, 138, 0.28);
+      --margin-line-color: rgba(188, 86, 78, 0.34);
+      --ink-color: #1f1a17;
+      --ink-muted: #5a4b3f;
+
+      /* Kích thước dòng kẻ — gọn gàng, khoảng cách vừa mắt như vở viết tay */
+      --line-height: 31px;
+      --paper-margin-left: 42px;
+      --paper-padding-right: 18px;
+
+      /* Font chữ */
+      --font-hand: 'Alex Brush', cursive;
+      --font-letter: 'Texturina', 'Lora', Georgia, serif;
+      --font-serif: 'Lora', Georgia, serif;
+
+      /* Thời lượng & đường cong chuyển động */
+      --ease-soft: cubic-bezier(0.25, 0.8, 0.25, 1);
+      --ease-gentle: cubic-bezier(0.22, 0.61, 0.36, 1);
+      --ease-fold: cubic-bezier(0.36, 0.04, 0.2, 1);
+    }
+
+    @media (max-width: 420px) {
+      :root {
+        --line-height: 28px;
+        --paper-margin-left: 28px;
+        --paper-padding-right: 12px;
+      }
+    }
+
+    /* =========================================================================
+       2. RESET & CẤU TRÚC NỀN MOBILE-FIRST (dvh + safe-area)
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-wood-edge);
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-serif);
+      color: var(--ink-color);
+      background:
+        radial-gradient(circle at 50% 35%, var(--bg-wood-center) 0%, var(--bg-wood-mid) 56%, var(--bg-wood-edge) 100%);
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Vân gỗ rất nhẹ + vignette tối bốn góc tạo chiều sâu ấm áp */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        repeating-linear-gradient(
+          92deg,
+          rgba(255, 226, 190, 0.015) 0px,
+          rgba(255, 226, 190, 0.015) 2px,
+          transparent 2px,
+          transparent 18px
+        ),
+        radial-gradient(ellipse at center, transparent 42%, var(--bg-vignette) 100%);
+    }
+
+    /* Lớp hạt bụi sáng trôi nhẹ (chỉ dùng transform & opacity để giữ 60fps) */
+    .dust-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .dust-mote {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 238, 198, 0.85) 0%, rgba(255, 228, 175, 0) 72%);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: floatDust var(--dust-dur, 14s) linear var(--dust-delay, 0s) infinite;
+    }
+
+    @keyframes floatDust {
+      0% {
+        transform: translate3d(0, 12px, 0) scale(0.8);
+        opacity: 0;
+      }
+      20% {
+        opacity: var(--dust-alpha, 0.45);
+      }
+      80% {
+        opacity: var(--dust-alpha, 0.45);
+      }
+      100% {
+        transform: translate3d(var(--dust-dx, 18px), -95px, 0) scale(1.1);
+        opacity: 0;
+      }
+    }
+
+    /* =========================================================================
+       3. MÀN HÌNH LOADING NHẸ NHÀNG
+       ========================================================================= */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, #3d2b20 0%, #1d130e 100%);
+      color: #f4e6cc;
+      transition: opacity 0.65s var(--ease-soft), visibility 0.65s;
+    }
+
+    .loading-screen.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-wax {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(213, 179, 124, 0.45);
+      border-top-color: #ebd0a0;
+      animation: spinSlow 1.3s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+      color: rgba(244, 230, 204, 0.86);
+      font-style: italic;
+    }
+
+    /* =========================================================================
+       4. CÁC NÚT ĐIỀU KHIỂN NỔI (Loa góc trên phải & Bỏ qua góc dưới phải)
+       ========================================================================= */
+    .hud-btn {
+      position: fixed;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid rgba(243, 233, 207, 0.25);
+      background: rgba(34, 22, 15, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f6ebd4;
+      font-family: var(--font-serif);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.2s ease, opacity 0.35s ease, background-color 0.25s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .audio-toggle {
+      top: calc(14px + env(safe-area-inset-top));
+      right: calc(14px + env(safe-area-inset-right));
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      padding: 0;
+    }
+
+    .audio-toggle svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .audio-toggle .icon-muted { display: none; }
+    .audio-toggle.is-muted .icon-sound { display: none; }
+    .audio-toggle.is-muted .icon-muted { display: block; }
+
+    .skip-btn {
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      right: calc(16px + env(safe-area-inset-right));
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .skip-btn.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       5. SÂN KHẤU 3 LẦN CHẠM (Tấm thiệp 3D & Tờ giấy gấp đôi)
+       ========================================================================= */
+    .stage-container {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        calc(24px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(28px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+    }
+
+    /* Khi đã mở phẳng giấy sang trang đọc thư dài */
+    .stage-container.is-reading-mode {
+      justify-content: flex-start;
+      padding-top: calc(58px + env(safe-area-inset-top));
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* Sân khấu 3D cho 3 bước chạm đầu (Phong bì nắp tam giác) */
+    .intro-stage {
+      position: relative;
+      width: min(88vw, 350px);
+      height: min(62vw, 244px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .intro-stage.is-hidden {
+      display: none;
+    }
+
+    /* Khối phong bì thống nhất: mọi bộ phận gắn liền nhau, không tách rời khi di chuyển */
+    .envelope-unit {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      perspective: 1400px;
+      -webkit-perspective: 1400px;
+      transform: translateY(0);
+      transition: transform 1.25s var(--ease-gentle);
+    }
+
+    .intro-stage[data-step="1"] .envelope-unit {
+      transform: translateY(56px);
+    }
+
+    .intro-stage[data-step="2"] .envelope-unit,
+    .intro-stage[data-step="3"] .envelope-unit {
+      transform: translateY(84px);
+    }
+
+    /* Các lớp của phong bì (mặt sau, ngăn trước — giữ hiện lúc giấy trượt ra rồi mới mờ dần từ tốn) */
+    .env-part {
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.95s ease 0.45s;
+    }
+
+    /* Mặt sau & lớp lót trong của phong bì */
+    .envelope-back {
+      z-index: 1;
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--env-lining) 0%, #f5efe2 100%);
+      box-shadow:
+        0 24px 48px rgba(8, 4, 2, 0.56),
+        0 4px 12px rgba(8, 4, 2, 0.3),
+        inset 0 8px 20px rgba(96, 72, 42, 0.08);
+    }
+
+    .intro-stage[data-step="2"] .envelope-back,
+    .intro-stage[data-step="3"] .envelope-back {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Ngăn túi mặt trước phong bì (hở cổ chữ V ở trên để ôm lấy tờ giấy bên trong) */
+    .envelope-pocket {
+      z-index: 3;
+      border-radius: 0 0 4px 4px;
+      overflow: hidden;
+    }
+
+    .intro-stage[data-step="2"] .envelope-pocket,
+    .intro-stage[data-step="3"] .envelope-pocket {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-pocket-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .envelope-address {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      z-index: 2;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .card-recipient {
+      font-family: var(--font-hand);
+      font-size: clamp(1.8rem, 7.2vw, 2.55rem);
+      font-weight: 400;
+      font-style: normal;
+      line-height: 1.15;
+      color: var(--env-ink);
+      margin: 0;
+    }
+
+    .card-subline {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-style: italic;
+      letter-spacing: 0.05em;
+      color: var(--env-ink-muted);
+    }
+
+    /* Nắp tam giác phong bì (gắn liền tại cạnh trên của .envelope-unit, chỉ xoay mở tại nếp gấp) */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 55%;
+      z-index: 5;
+      transform-origin: top center;
+      -webkit-transform-origin: top center;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform: rotateX(0deg);
+      transition:
+        transform 1.2s var(--ease-fold),
+        opacity 0.95s ease 0.45s,
+        z-index 0s linear 0.38s;
+      pointer-events: none;
+    }
+
+    .intro-stage[data-step="1"] .envelope-flap {
+      z-index: 1;
+      transform: rotateX(180deg);
+    }
+
+    .intro-stage[data-step="2"] .envelope-flap,
+    .intro-stage[data-step="3"] .envelope-flap {
+      z-index: 1;
+      transform: rotateX(180deg);
+      opacity: 0;
+    }
+
+    .envelope-flap-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .envelope-flap-front {
+      transition: opacity 0.2s ease 0.22s;
+    }
+
+    .envelope-flap-front .envelope-flap-svg {
+      filter: drop-shadow(0 8px 12px rgba(24, 14, 6, 0.24));
+    }
+
+    .intro-stage[data-step="1"] .envelope-flap-front,
+    .intro-stage[data-step="2"] .envelope-flap-front,
+    .intro-stage[data-step="3"] .envelope-flap-front {
+      opacity: 0;
+    }
+
+    .envelope-flap-back {
+      transform: rotateX(180deg);
+      -webkit-transform: rotateX(180deg);
+    }
+
+    .envelope-flap-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-wax-seal {
+      position: absolute;
+      left: 50%;
+      bottom: -10px;
+      transform: translateX(-50%);
+      width: 38px;
+      height: 38px;
+      filter: drop-shadow(0 3px 6px rgba(28, 12, 6, 0.32));
+    }
+
+    /* --- TỜ GIẤY GẤP ĐÔI NẰM TRONG PHONG BÌ & TÁCH RA --- */
+    .folded-paper-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 66%;
+      height: 70%;
+      z-index: 2;
+      perspective: 1200px;
+      -webkit-perspective: 1200px;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      /* Bước 0: nằm gọn bên trong ngăn túi phong bì */
+      transform: translate3d(-50%, -36%, 0px) scale(0.88);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 1.5s var(--ease-gentle),
+        opacity 0.7s ease,
+        width 1.5s var(--ease-gentle),
+        height 1.5s var(--ease-gentle);
+    }
+
+    /* Bước 1: nắp phong bì mở lên xong, tờ giấy nhô từ tốn từ lòng phong bì */
+    .intro-stage[data-step="1"] .folded-paper-wrap {
+      opacity: 1;
+      transform: translate3d(-50%, -58%, 0px) scale(0.94);
+      transition-delay: 0.42s, 0.42s, 0s, 0s;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* Bước 2: kéo tờ giấy ra khỏi phong bì từ tốn, trượt lên & phóng to dần về giữa màn hình */
+    .intro-stage[data-step="2"] .folded-paper-wrap {
+      opacity: 1;
+      width: min(88vw, 350px);
+      height: 225px;
+      transform: translate3d(-50%, calc(-50% - 84px), 0px) scale(1.04);
+      transition-delay: 0s;
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    /* Bước 3: căn giữa và mở phẳng tờ giấy ở tỷ lệ vừa phải để sau đó zoom nhẹ vào đọc thư */
+    .intro-stage[data-step="3"] .folded-paper-wrap {
+      opacity: 1;
+      width: min(76vw, 410px);
+      height: 196px;
+      transform: translate3d(-50%, calc(-50% - 84px), 0px) scale(1);
+      transition-delay: 0s;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Hai nửa giấy gấp đôi quanh đường gấp ngang ở giữa */
+    .paper-fold-assembly {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 1.45s var(--ease-gentle);
+    }
+
+    /* Khi rút ra ngoài không khí (Bước 2): nghiêng nhẹ tự nhiên và hé mở khe giấy như vừa được gấp tay */
+    .intro-stage[data-step="2"] .paper-fold-assembly {
+      transform: rotateX(14deg) rotateY(-10deg) rotateZ(-2deg);
+    }
+
+    .intro-stage[data-step="3"] .paper-fold-assembly {
+      transform: translateY(50%) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+      transition: transform 1.35s var(--ease-fold);
+    }
+
+    .paper-half {
+      position: absolute;
+      inset: 0;
+      border-radius: 4px;
+      background:
+        radial-gradient(circle at 50% 45%, var(--paper-light) 0%, var(--paper-base) 72%, var(--paper-edge) 100%);
+      box-shadow: 0 14px 28px rgba(10, 6, 3, 0.36);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Nửa dưới (nền cố định khi mở phẳng — đồng bộ với tờ thư thật) */
+    .paper-half-bottom {
+      z-index: 1;
+      overflow: hidden;
+      border-radius: 0 0 4px 5px;
+      box-shadow:
+        0 18px 36px rgba(10, 6, 3, 0.34),
+        inset 0 1px 0 rgba(112, 82, 46, 0.14);
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0,
+          transparent 23px,
+          rgba(108, 124, 138, 0.24) 23px,
+          rgba(108, 124, 138, 0.24) 24px
+        ),
+        radial-gradient(circle at 50% 45%, var(--paper-light) 0%, var(--paper-base) 72%, var(--paper-edge) 100%);
+    }
+
+    .paper-half-bottom::before,
+    .paper-top-inner::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 24px;
+      width: 1.5px;
+      background: var(--margin-line-color);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Nửa trên: luôn đặt overflow: visible để giữ nguyên không gian 3D cho 2 mặt trong/ngoài */
+    .paper-half-top {
+      z-index: 2;
+      overflow: visible;
+      background: none;
+      box-shadow: none;
+      transform-origin: top center;
+      -webkit-transform-origin: top center;
+      transform: rotateX(4deg);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 1.45s var(--ease-gentle);
+    }
+
+    /* Bước 2: lá giấy trên nhấc nhẹ lên 24 độ như độ đàn hồi tự nhiên của giấy mới gấp */
+    .intro-stage[data-step="2"] .paper-half-top {
+      transform: rotateX(24deg);
+    }
+
+    /* Bóng đổ động nằm giữa 2 lá giấy theo góc mở */
+    .paper-half-bottom::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(38, 24, 12, 0.34) 0%,
+        rgba(38, 24, 12, 0.14) 55%,
+        rgba(38, 24, 12, 0.03) 100%
+      );
+      opacity: 0.85;
+      transition: opacity 1.35s ease;
+      pointer-events: none;
+    }
+
+    .intro-stage[data-step="3"] .paper-half-top {
+      transform: rotateX(180deg);
+      transition: transform 1.35s var(--ease-fold);
+    }
+
+    .intro-stage[data-step="3"] .paper-half-bottom::after {
+      opacity: 0.06;
+    }
+
+    /* Mặt ngoài & mặt trong của nửa trên khi xoay 180deg */
+    .paper-top-outer,
+    .paper-top-inner {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 4px;
+    }
+
+    .paper-top-outer {
+      border-radius: 0 0 4px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background:
+        linear-gradient(172deg, rgba(255, 250, 236, 0.4) 0%, transparent 45%, rgba(168, 129, 72, 0.09) 100%),
+        radial-gradient(circle at 50% 45%, #f5ecd5 0%, #efe1be 72%, #e6d4a8 100%);
+      box-shadow:
+        0 10px 20px rgba(24, 14, 6, 0.22),
+        inset 0 8px 18px rgba(120, 88, 48, 0.08);
+    }
+
+    .paper-top-outer::after {
+      content: "Một lá thư nhỏ...";
+      font-family: var(--font-hand);
+      font-weight: 400;
+      font-size: 1.65rem;
+      color: rgba(74, 52, 34, 0.72);
+    }
+
+    .paper-top-inner {
+      border-radius: 3px 6px 0 0;
+      padding: 18px 14px 0 32px;
+      transform: rotateX(180deg);
+      -webkit-transform: rotateX(180deg);
+      background:
+        radial-gradient(ellipse at 50% 44%, var(--paper-light) 0%, var(--paper-base) 68%, var(--paper-edge) 100%);
+      box-shadow:
+        0 -8px 24px rgba(10, 6, 3, 0.22),
+        inset 0 -4px 12px rgba(112, 82, 46, 0.08);
+    }
+
+    .paper-preview-date {
+      min-height: 36px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+      border-bottom: 1px dashed rgba(114, 128, 140, 0.2);
+      font-family: var(--font-letter);
+      font-weight: 400;
+      font-style: italic;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+    }
+
+    .paper-preview-lines {
+      position: absolute;
+      left: 32px;
+      right: 14px;
+      top: 59px;
+      bottom: 0;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 23px,
+        rgba(108, 124, 138, 0.24) 23px,
+        rgba(108, 124, 138, 0.24) 24px
+      );
+      pointer-events: none;
+    }
+
+    /* Gợi ý chạm nhấp nháy nhẹ */
+    .tap-hint {
+      margin-top: 28px;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      color: rgba(246, 234, 210, 0.88);
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      animation: pulseHint 2.2s ease-in-out infinite;
+      transition: opacity 0.35s ease, margin-top 0.75s var(--ease-soft);
+      pointer-events: none;
+    }
+
+    .intro-stage[data-step="1"] ~ .tap-hint {
+      margin-top: 84px;
+    }
+
+    .tap-hint.is-hidden {
+      opacity: 0;
+      display: none;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.52; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-2px); }
+    }
+
+    /* =========================================================================
+       6. TỜ GIẤY THƯ HOÀN CHỈNH (Kẻ dòng ngang retro, lề đỏ, đường gấp mờ)
+       ========================================================================= */
+    .letter-wrapper {
+      width: 100%;
+      max-width: 580px;
+      display: none;
+      opacity: 0;
+      transform-origin: top center;
+      -webkit-transform-origin: top center;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .letter-wrapper.is-mounted {
+      display: block;
+    }
+
+    .letter-wrapper.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .letter-sheet {
+      position: relative;
+      width: 100%;
+      padding: 26px var(--paper-padding-right) 46px var(--paper-margin-left);
+      /* Mép giấy hơi không hoàn hảo một cách tinh tế */
+      border-radius: 3px 6px 4px 5px / 5px 3px 6px 4px;
+      /* Nền giấy ngà ấm sáng giữa, đậm hơn nhẹ ở mép & vết ố góc rất nhẹ */
+      background:
+        radial-gradient(circle at 94% 6%, var(--paper-stain) 0%, transparent 24%),
+        radial-gradient(circle at 6% 96%, var(--paper-stain) 0%, transparent 22%),
+        radial-gradient(ellipse at 50% 44%, var(--paper-light) 0%, var(--paper-base) 68%, var(--paper-edge) 100%);
+      box-shadow:
+        0 24px 52px var(--paper-shadow),
+        0 6px 14px rgba(14, 8, 4, 0.3),
+        inset 0 0 28px rgba(148, 112, 62, 0.14);
+      overflow: hidden;
+    }
+
+    /* Đường kẻ lề dọc đỏ nhạt bên trái */
+    .letter-sheet::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--paper-margin-left) - 10px);
+      width: 1.5px;
+      background: var(--margin-line-color);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Đường gấp giữa còn hiện mờ sau khi mở phẳng */
+    .letter-crease {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 230px;
+      height: 2px;
+      background: linear-gradient(
+        to bottom,
+        rgba(96, 68, 36, 0.16),
+        rgba(255, 250, 238, 0.28)
+      );
+      box-shadow: 0 2px 8px rgba(96, 68, 36, 0.12);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Lớp nhiễu hạt giấy mịn bằng SVG feTurbulence — không che chữ */
+    .paper-grain-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.22;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Tiêu đề ngày tháng ở lề trên tờ giấy */
+    .letter-header {
+      position: relative;
+      z-index: 3;
+      min-height: calc(var(--line-height) * 1.15);
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+      border-bottom: 1px dashed rgba(114, 128, 140, 0.2);
+      font-family: var(--font-letter);
+      font-weight: 400;
+      font-style: italic;
+      font-size: 0.94rem;
+      color: var(--ink-muted);
+    }
+
+    /* Vùng chứa các dòng thư viết tay khớp đúng nhịp dòng kẻ ngang */
+    .letter-body {
+      position: relative;
+      z-index: 3;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--line-height) - 1px),
+        var(--line-color) calc(var(--line-height) - 1px),
+        var(--line-color) var(--line-height)
+      );
+      background-position: 0 0;
+    }
+
+    .letter-line {
+      height: var(--line-height);
+      display: flex;
+      align-items: flex-end;
+      padding-bottom: 4px;
+      overflow: hidden;
+    }
+
+    .letter-line.is-text-fallback {
+      height: auto;
+      min-height: var(--line-height);
+      align-items: stretch;
+      padding-bottom: 0;
+      overflow: visible;
+    }
+
+    /* Ảnh PNG chữ viết tay hoặc chữ mẫu Alex Brush (hòa vào giấy bằng mix-blend-mode: multiply) */
+    .letter-line img,
+    .letter-line .line-fallback-text {
+      display: block;
+      max-width: 100%;
+      mix-blend-mode: multiply;
+
+      /* Hiệu ứng đang viết từ trái sang phải, mép đầu nét hơi mờ */
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 0%,
+        #000 44%,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 0%,
+        #000 44%,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      -webkit-mask-size: 240% 100%;
+      mask-size: 240% 100%;
+      -webkit-mask-position: 100% 0;
+      mask-position: 100% 0;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+
+      opacity: 0;
+      transition:
+        -webkit-mask-position var(--write-duration, 2000ms) linear,
+        mask-position var(--write-duration, 2000ms) linear,
+        opacity 0.12s ease;
+      will-change: mask-position, opacity;
+    }
+
+    .letter-line img {
+      max-height: calc(var(--line-height) - 4px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      object-position: left bottom;
+    }
+
+    .letter-line .line-fallback-text,
+    .letter-measure {
+      font-family: var(--font-letter);
+      font-weight: 500;
+      font-style: normal;
+      font-optical-sizing: auto;
+      font-size: clamp(0.86rem, 3.15vw, 0.98rem);
+      line-height: var(--line-height);
+      letter-spacing: 0.005em;
+      color: var(--ink-color);
+      width: 100%;
+    }
+
+    .letter-line .line-fallback-text {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      padding-top: 1px;
+      margin-bottom: -1px;
+    }
+
+    .letter-measure {
+      visibility: hidden;
+      position: relative;
+      padding-right: 4px;
+      white-space: normal;
+    }
+
+    .letter-measure .m-word {
+      display: inline;
+    }
+
+    .letter-line.is-writing img,
+    .letter-line.is-written img,
+    .letter-line.is-writing .line-fallback-text,
+    .letter-line.is-written .line-fallback-text {
+      opacity: 1;
+      -webkit-mask-position: 0% 0;
+      mask-position: 0% 0;
+    }
+
+    /* Khi bấm "Bỏ qua hiệu ứng" hoặc bật reduced-motion */
+    .letter-line.is-revealed-instant img,
+    .letter-line.is-revealed-instant .line-fallback-text {
+      opacity: 1;
+      transition: opacity 0.25s ease !important;
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+
+    /* =========================================================================
+       7. PHẦN KẾT: CÂU KẾT, POLAROID KỶ NIỆM & CHỮ KÝ
+       ========================================================================= */
+    .ending-section {
+      position: relative;
+      z-index: 3;
+      margin-top: 30px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(114, 128, 140, 0.22);
+      display: none;
+    }
+
+    .ending-section.is-visible {
+      display: block;
+    }
+
+    .closing-heading {
+      font-family: var(--font-hand);
+      font-size: clamp(1.85rem, 6.2vw, 2.35rem);
+      font-weight: 400;
+      font-style: normal;
+      color: var(--ink-color);
+      text-align: center;
+      margin: 0 0 22px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.7s ease, transform 0.7s var(--ease-soft);
+    }
+
+    .closing-heading.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .polaroid-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 6px 2px 14px;
+    }
+
+    .polaroid-row {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .polaroid-group-label {
+      font-family: var(--font-letter);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(1.05rem, 3.8vw, 1.22rem);
+      color: var(--ink-color);
+      text-align: center;
+      margin: 4px 0 -4px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.65s ease, transform 0.65s var(--ease-soft);
+    }
+
+    .polaroid-group-label.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .polaroid-card {
+      position: relative;
+      background: #fcf9f2;
+      padding: 8px 8px 20px;
+      border-radius: 2px;
+      box-shadow:
+        0 8px 18px rgba(42, 28, 16, 0.22),
+        0 1px 3px rgba(42, 28, 16, 0.14);
+      cursor: pointer;
+      touch-action: manipulation;
+      opacity: 0;
+      transform: translateY(22px) rotate(var(--tilt, 0deg));
+      transition:
+        opacity 0.7s var(--ease-soft),
+        transform 0.7s var(--ease-soft),
+        box-shadow 0.25s ease;
+    }
+
+    /* Tấm ảnh chân dung 1 mình Thành làm trung tâm nổi bật ở giữa bố cục */
+    .polaroid-card.is-hero {
+      width: min(88%, 330px);
+      align-self: center;
+      padding: 11px 11px 24px;
+      margin: 4px 0 !important;
+      z-index: 2;
+      box-shadow:
+        0 14px 30px rgba(34, 21, 11, 0.28),
+        0 3px 8px rgba(34, 21, 11, 0.16);
+    }
+
+    /* Miếng băng dính giấy mờ dán nhẹ phía trên ảnh trung tâm */
+    .polaroid-card.is-hero::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      width: 68px;
+      height: 18px;
+      transform: translateX(-50%) rotate(-1.5deg);
+      background: rgba(235, 220, 184, 0.74);
+      border-left: 1px dashed rgba(156, 128, 82, 0.3);
+      border-right: 1px dashed rgba(156, 128, 82, 0.3);
+      box-shadow: 0 2px 5px rgba(42, 28, 16, 0.14);
+      pointer-events: none;
+    }
+
+    .polaroid-card.is-shown {
+      opacity: 1;
+      transform: translateY(0) rotate(var(--tilt, 0deg));
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .polaroid-card:hover {
+        box-shadow: 0 12px 24px rgba(42, 28, 16, 0.3);
+        transform: translateY(-2px) rotate(0deg) scale(1.02);
+      }
+    }
+
+    .polaroid-card:active {
+      transform: scale(0.98) rotate(var(--tilt, 0deg));
+    }
+
+    .polaroid-frame {
+      width: 100%;
+      aspect-ratio: var(--ratio, 4 / 3);
+      overflow: hidden;
+      background: #e5d8bf;
+    }
+
+    .polaroid-card.is-hero .polaroid-frame {
+      aspect-ratio: 3 / 2;
+    }
+
+    .polaroid-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: var(--focal, center center);
+      display: block;
+    }
+
+    .final-wish-box {
+      margin-top: 28px;
+      text-align: right;
+      padding-right: 6px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.8s ease, transform 0.8s var(--ease-soft);
+    }
+
+    .final-wish-box.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .final-wish-text {
+      margin: 0;
+      font-family: var(--font-letter);
+      font-size: 1.02rem;
+      font-style: italic;
+      color: var(--ink-color);
+      line-height: 1.6;
+    }
+
+    .final-signature-img {
+      display: block;
+      width: min(44vw, 155px);
+      height: auto;
+      margin: 10px 0 4px auto;
+      mix-blend-mode: multiply;
+      opacity: 0;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 0%,
+        #000 44%,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 0%,
+        #000 44%,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      -webkit-mask-size: 240% 100%;
+      mask-size: 240% 100%;
+      -webkit-mask-position: 100% 0;
+      mask-position: 100% 0;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      transition:
+        -webkit-mask-position 1100ms linear,
+        mask-position 1100ms linear,
+        opacity 0.15s ease;
+    }
+
+    .final-signature-img.is-signing,
+    .final-signature-img.is-signed {
+      opacity: 0.94;
+      -webkit-mask-position: 0% 0;
+      mask-position: 0% 0;
+    }
+
+    .final-signature-img.is-revealed-instant {
+      opacity: 0.94;
+      transition: opacity 0.25s ease !important;
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+
+    .final-signature {
+      margin: 2px 0 0;
+      font-family: var(--font-letter);
+      font-size: 0.94rem;
+      font-weight: 500;
+      font-style: normal;
+      letter-spacing: 0.01em;
+      color: var(--ink-color);
+    }
+
+    /* =========================================================================
+       8. LIGHTBOX XEM ẢNH LỚN KHI CHẠM VÀO POLAROID
+       ========================================================================= */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        calc(20px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(20px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+      background: rgba(14, 9, 6, 0.86);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s;
+    }
+
+    .lightbox.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .lightbox-card {
+      position: relative;
+      max-width: min(92vw, 520px);
+      max-height: 84dvh;
+      background: #fcf9f2;
+      padding: 12px 12px 18px;
+      border-radius: 3px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.65);
+      transform: scale(0.94);
+      transition: transform 0.3s var(--ease-soft);
+    }
+
+    .lightbox.is-open .lightbox-card {
+      transform: scale(1);
+    }
+
+    .lightbox-card img {
+      display: block;
+      max-width: 100%;
+      max-height: 66dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+
+    .lightbox-caption {
+      margin: 12px 4px 0;
+      text-align: center;
+      font-family: var(--font-letter);
+      font-style: italic;
+      font-weight: 500;
+      font-size: 1.08rem;
+      color: #2f231a;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: -12px;
+      right: -6px;
+      z-index: 2;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: #2c1e15;
+      color: #f6ebd4;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Tối ưu riêng cho điện thoại màn hình nhỏ & màn hình xoay ngang thấp */
+    @media (max-width: 420px) {
+      .stage-container {
+        padding-left: calc(12px + env(safe-area-inset-left));
+        padding-right: calc(12px + env(safe-area-inset-right));
+      }
+      .letter-sheet {
+        padding-top: 20px;
+        padding-bottom: 36px;
+      }
+      .letter-sheet::before {
+        left: calc(var(--paper-margin-left) - 9px);
+      }
+      .card-wax-seal {
+        width: 34px;
+        height: 34px;
+        bottom: -8px;
+      }
+      .polaroid-grid {
+        gap: 16px;
+      }
+      .polaroid-row {
+        gap: 10px;
+      }
+      .polaroid-card {
+        padding: 6px 6px 15px;
+      }
+      .polaroid-card.is-hero {
+        width: 94%;
+        padding: 9px 9px 19px;
+      }
+      .final-wish-box {
+        margin-top: 22px;
+        padding-right: 2px;
+      }
+      .final-signature-img {
+        width: min(46vw, 145px);
+      }
+    }
+
+    @media (max-height: 580px) {
+      .intro-stage {
+        transform: scale(0.8);
+        transform-origin: center center;
+      }
+      .intro-stage[data-step="1"] ~ .tap-hint {
+        margin-top: 42px;
+      }
+    }
+
+    /* =========================================================================
+       9. HỖ TRỢ PREFERS-REDUCED-MOTION (Giảm chuyển động, vẫn đủ nội dung)
+       ========================================================================= */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .dust-layer { display: none; }
+      .tap-hint { animation: none; }
+      .envelope-unit,
+      .env-part,
+      .envelope-flap,
+      .folded-paper-wrap,
+      .paper-fold-assembly,
+      .paper-half-top,
+      .letter-wrapper,
+      .polaroid-card,
+      .closing-heading,
+      .final-wish-box {
+        transition-duration: 0.2s !important;
+      }
+      .letter-line img,
+      .letter-line .line-fallback-text {
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+        transition: opacity 0.25s ease !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Nền vân gỗ + vignette & hạt bụi sáng trôi nhẹ -->
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+  <div class="dust-layer" id="dustLayer" aria-hidden="true"></div>
+
+  <!-- Màn hình loading nhẹ nhàng trong lúc tải trước ảnh -->
+  <div class="loading-screen" id="loadingScreen" role="status" aria-live="polite">
+    <div class="loading-wax" aria-hidden="true"></div>
+    <div class="loading-text">Đang chuẩn bị lá thư...</div>
+  </div>
+
+  <!-- Nút bật/tắt âm thanh góc trên bên phải -->
+  <button
+    class="hud-btn audio-toggle"
+    id="audioToggle"
+    type="button"
+    aria-label="Bật hoặc tắt âm thanh"
+    title="Bật / tắt âm thanh"
+  >
+    <svg class="icon-sound" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg class="icon-muted" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <!-- Nút nhỏ bỏ qua hiệu ứng viết chữ -->
+  <button class="hud-btn skip-btn" id="skipBtn" type="button">
+    Bỏ qua hiệu ứng
+  </button>
+
+  <!-- Khung nội dung chính -->
+  <main class="stage-container" id="stageContainer">
+    <!-- Sân khấu 3 bước chạm (Phong bì nắp tam giác) -->
+    <section class="intro-stage" id="introStage" data-step="0" role="button" tabindex="0" aria-label="Chạm để mở phong bì">
+      <div class="envelope-unit">
+        <!-- Mặt sau & lớp lót trong phong bì -->
+        <div class="env-part envelope-back" aria-hidden="true"></div>
+
+        <!-- Tờ giấy gấp đôi nằm bên trong, nhô lên ở chạm 1, rút ra ở chạm 2 và mở phẳng ở chạm 3 -->
+        <div class="folded-paper-wrap" id="foldedPaper" aria-label="Tờ giấy thư">
+          <div class="paper-fold-assembly" id="paperAssembly">
+            <div class="paper-half paper-half-bottom"></div>
+            <div class="paper-half paper-half-top" id="paperTopHalf">
+              <div class="paper-top-outer"></div>
+              <div class="paper-top-inner">
+                <div class="paper-preview-date" id="paperPreviewDate"></div>
+                <div class="paper-preview-lines" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ngăn túi mặt trước phong bì (hở cổ chữ V để lộ tờ giấy đặt bên trong) -->
+        <div class="env-part envelope-pocket">
+          <svg class="envelope-pocket-svg" viewBox="0 0 350 244" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="envFrontGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f7ecd4" />
+                <stop offset="100%" stop-color="#ecdcb9" />
+              </linearGradient>
+              <linearGradient id="envSideGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#efe0bf" />
+                <stop offset="100%" stop-color="#f6ebd2" />
+              </linearGradient>
+            </defs>
+            <!-- Hai cánh bên & cánh đáy gập lên, chừa cổ chữ V phía trên -->
+            <polygon points="0,0 148,96 0,244" fill="url(#envSideGrad)" />
+            <polygon points="350,0 202,96 350,244" fill="url(#envSideGrad)" />
+            <path d="M0,244 L148,96 Q175,78 202,96 L350,244 Z" fill="url(#envFrontGrad)" stroke="rgba(138,108,72,0.16)" stroke-width="1" />
+            <line x1="0" y1="0" x2="148" y2="96" stroke="rgba(138,108,72,0.15)" stroke-width="1" />
+            <line x1="350" y1="0" x2="202" y2="96" stroke="rgba(138,108,72,0.15)" stroke-width="1" />
+          </svg>
+          <div class="envelope-address">
+            <h1 class="card-recipient" id="cardRecipient">Gửi cậu</h1>
+            <div class="card-subline">Một chút tâm tình gửi lại</div>
+          </div>
+        </div>
+
+        <!-- Nắp tam giác gập xuống phía trên (gắn liền tại cạnh trên của .envelope-unit) -->
+        <div class="envelope-flap" aria-hidden="true">
+          <div class="envelope-flap-face envelope-flap-front">
+            <svg class="envelope-flap-svg" viewBox="0 0 350 134" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="envFlapGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fcf6e8" />
+                  <stop offset="100%" stop-color="#f1e3c4" />
+                </linearGradient>
+              </defs>
+              <path d="M0,0 L350,0 L187,120 Q175,129 163,120 Z" fill="url(#envFlapGrad)" stroke="rgba(138,108,72,0.16)" stroke-width="1" />
+            </svg>
+            <svg class="card-wax-seal" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="27" fill="#8b2f28" />
+              <circle cx="32" cy="32" r="21" fill="none" stroke="#d5b37c" stroke-opacity="0.55" stroke-width="1.3" />
+              <path d="M32 19 C28 19 25 22 25 26 C25 32 32 38 32 42 C32 38 39 32 39 26 C39 22 36 19 32 19 Z" fill="#f3dfc0" fill-opacity="0.88" />
+            </svg>
+          </div>
+          <div class="envelope-flap-face envelope-flap-back">
+            <svg class="envelope-flap-svg" viewBox="0 0 350 134" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="envFlapInnerGrad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#f4eee0" />
+                  <stop offset="100%" stop-color="#fdfbf6" />
+                </linearGradient>
+              </defs>
+              <path d="M0,134 L350,134 L187,14 Q175,5 163,14 Z" fill="url(#envFlapInnerGrad)" stroke="rgba(138,108,72,0.14)" stroke-width="1" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tap-hint" id="tapHint">Chạm để mở</div>
+
+    <!-- Tờ giấy viết thư đầy đủ sau khi mở phẳng -->
+    <article class="letter-wrapper" id="letterWrapper" aria-label="Nội dung lá thư">
+      <div class="letter-sheet">
+        <!-- Đường gấp giữa còn hiện mờ -->
+        <div class="letter-crease" aria-hidden="true"></div>
+
+        <!-- Texture nhiễu hạt giấy mịn bằng SVG feTurbulence -->
+        <svg class="paper-grain-overlay" aria-hidden="true">
+          <filter id="paperGrainFilter">
+            <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch" />
+            <feColorMatrix type="saturate" values="0" />
+          </filter>
+          <rect width="100%" height="100%" filter="url(#paperGrainFilter)" opacity="0.55" />
+        </svg>
+
+        <header class="letter-header" id="letterDate"></header>
+
+        <!-- Các dòng chữ viết tay PNG xếp khớp dòng kẻ ngang -->
+        <div class="letter-body" id="letterBody"></div>
+
+        <!-- Phần kết: câu kết, Polaroid kỷ niệm, lời chúc & chữ ký -->
+        <section class="ending-section" id="endingSection" aria-label="Kỷ niệm và lời chúc">
+          <h2 class="closing-heading" id="closingHeading"></h2>
+          <div class="polaroid-grid" id="polaroidGrid"></div>
+          <div class="final-wish-box" id="finalWishBox">
+            <p class="final-wish-text" id="finalWishText"></p>
+            <img class="final-signature-img" id="finalSignatureImg" src="" alt="Chữ ký">
+            <p class="final-signature" id="finalSignature"></p>
+          </div>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <!-- Lightbox xem ảnh kỷ niệm kích thước lớn -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh kỷ niệm">
+    <div class="lightbox-card">
+      <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Đóng ảnh">&times;</button>
+      <img id="lightboxImg" src="" alt="">
+      <p class="lightbox-caption" id="lightboxCaption"></p>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. CẤU HÌNH TRUNG TÂM (Chỉnh toàn bộ nội dung, ảnh, âm thanh tại đây)
+       ========================================================================= */
+    const CONFIG = {
+      recipientName: "Gửi Thành",
+      letterDate: "2026",
+      closingHeading: "our memories together in 2026",
+      finalWish: "cảm ơn vì đã đến, 2026.",
+      signatureImage: "assets/signature.png?v=2",
+      signature: "Nguyễn Gia Bảo B10D57-B14D15",
+
+      /* Nội dung văn bản liền mạch (tự chia dòng đầy trang theo đúng chiều rộng màn hình khi chưa dùng ảnh PNG) */
+      paragraphs: [
+        "Chào thành, bảo đây.",
+        "Lần đầu tiên t với thành gặp nhau chắc là ở T01 trong lần khám sức khỏe đó, thú thật thì t cũng đã có khá nhiều linh cảm xấu về thành =))). Nhưng rồi ai biết được, t tính thì sao bằng ông trời tính được, t với m lại về chung 1 phòng mà còn chung 1 A ở bên K01, mới đầu thì t với thg bảo còn e dè với cẩn thận với m lắm, nhưng mà rồi m nhây rồi nói chuyện với bọn t nhiều hơn, t thấy m cũng không có xấu xa đến thế. Nói vậy không có phải là m không xấu xa mà là khi chơi với t t cảm thấy là m vẫn là một người để t đặt thứ gọi là tình bạn vào được. đi với m nhiều khi có cảm giác rất bất an, xin lỗi chứ chỉ có ở với m thì mới nhiều chuyện cười để nghe, thông cảm cho t vì là 1 người dễ cười nhé hix. Hồi ở K01 m nói m đi nga thì t cũng uh uh đại đại thôi chứ lúc đó cũng không nghĩ nhiều như bây giờ. Tạm chia tay thêm 1 thg bạn nữa, học ở trường sẽ không còn m nữa. cũng không còn ai để t nói xấu thầy Thuyết cùng nữa ( hpa thì thôi nchuyen với nó vừa dễ tức vừa chán ). bảo buồn lắm thành ơi, kệ đi ai biết là m có chơi giả với t hay không nhưng mà t thì lúc nào cũng chơi thật với m thôi ( số ít người đó nhé hehe ). Hi vọng rằng ở môi trường mới, thành sẽ cố gắng thêm nữa, mở đường cho tương lai rộng lớn hơn. Hi vọng khi còn học ở đây sẽ còn được gặp thành thêm vài lần nữa. chúc thành thượng lộ bình an, luôn cười và vui vẻ như những ngày chúng ta còn gặp nhau. Chúc thành nhiều sức khỏe nhé. Thân ái và hẹn gặp lại m !"
+      ],
+
+      /* Danh sách các dòng thư viết tay (PNG nền trong suốt — tự kích hoạt khi có file ảnh thật trong assets/). */
+      lines: [
+        { src: "assets/line-01.png", durationMs: 1450, pauseAfterMs: 360, fallbackText: "Chào thành, bảo đây." },
+        { src: "assets/line-02.png", durationMs: 2150, pauseAfterMs: 320, fallbackText: "Lần đầu tiên t với thành gặp nhau chắc là ở T01" },
+        { src: "assets/line-03.png", durationMs: 2200, pauseAfterMs: 320, fallbackText: "trong lần khám sức khỏe đó, thú thật thì t cũng đã" },
+        { src: "assets/line-04.png", durationMs: 1950, pauseAfterMs: 420, fallbackText: "có khá nhiều linh cảm xấu về thành =)))." },
+        { src: "assets/line-05.png", durationMs: 2250, pauseAfterMs: 320, fallbackText: "Nhưng rồi ai biết được, t tính thì sao bằng ông trời" },
+        { src: "assets/line-06.png", durationMs: 2100, pauseAfterMs: 320, fallbackText: "tính được, t với m lại về chung 1 phòng mà còn" },
+        { src: "assets/line-07.png", durationMs: 2150, pauseAfterMs: 320, fallbackText: "chung 1 A ở bên K01, mới đầu thì t với thg bảo" },
+        { src: "assets/line-08.png", durationMs: 2100, pauseAfterMs: 320, fallbackText: "còn e dè với cẩn thận với m lắm, nhưng mà rồi" },
+        { src: "assets/line-09.png", durationMs: 2050, pauseAfterMs: 320, fallbackText: "m nhây rồi nói chuyện với bọn t nhiều hơn," },
+        { src: "assets/line-10.png", durationMs: 1950, pauseAfterMs: 420, fallbackText: "t thấy m cũng không có xấu xa đến thế." },
+        { src: "assets/line-11.png", durationMs: 2100, pauseAfterMs: 320, fallbackText: "Nói vậy không có phải là m không xấu xa mà là" },
+        { src: "assets/line-12.png", durationMs: 2150, pauseAfterMs: 320, fallbackText: "khi chơi với t t cảm thấy là m vẫn là một người" },
+        { src: "assets/line-13.png", durationMs: 1950, pauseAfterMs: 420, fallbackText: "để t đặt thứ gọi là tình bạn vào được." },
+        { src: "assets/line-14.png", durationMs: 2200, pauseAfterMs: 320, fallbackText: "đi với m nhiều khi có cảm giác rất bất an, xin lỗi" },
+        { src: "assets/line-15.png", durationMs: 2250, pauseAfterMs: 320, fallbackText: "chứ chỉ có ở với m thì mới nhiều chuyện cười để nghe," },
+        { src: "assets/line-16.png", durationMs: 2100, pauseAfterMs: 420, fallbackText: "thông cảm cho t vì là 1 người dễ cười nhé hix." },
+        { src: "assets/line-17.png", durationMs: 2200, pauseAfterMs: 320, fallbackText: "Hồi ở K01 m nói m đi nga thì t cũng uh uh đại đại" },
+        { src: "assets/line-18.png", durationMs: 2150, pauseAfterMs: 420, fallbackText: "thôi chứ lúc đó cũng không nghĩ nhiều như bây giờ." },
+        { src: "assets/line-19.png", durationMs: 1800, pauseAfterMs: 340, fallbackText: "Tạm chia tay thêm 1 thg bạn nữa," },
+        { src: "assets/line-20.png", durationMs: 1800, pauseAfterMs: 380, fallbackText: "học ở trường sẽ không còn m nữa." },
+        { src: "assets/line-21.png", durationMs: 2150, pauseAfterMs: 320, fallbackText: "cũng không còn ai để t nói xấu thầy Thuyết cùng nữa" },
+        { src: "assets/line-22.png", durationMs: 2200, pauseAfterMs: 420, fallbackText: "( hpa thì thôi nchuyen với nó vừa dễ tức vừa chán )." },
+        { src: "assets/line-23.png", durationMs: 2200, pauseAfterMs: 320, fallbackText: "bảo buồn lắm thành ơi, kệ đi ai biết là m có chơi" },
+        { src: "assets/line-24.png", durationMs: 2100, pauseAfterMs: 320, fallbackText: "giả với t hay không nhưng mà t thì lúc nào cũng" },
+        { src: "assets/line-25.png", durationMs: 2200, pauseAfterMs: 440, fallbackText: "chơi thật với m thôi ( số ít người đó nhé hehe )." },
+        { src: "assets/line-26.png", durationMs: 2150, pauseAfterMs: 320, fallbackText: "Hi vọng rằng ở môi trường mới, thành sẽ cố gắng" },
+        { src: "assets/line-27.png", durationMs: 2150, pauseAfterMs: 400, fallbackText: "thêm nữa, mở đường cho tương lai rộng lớn hơn." },
+        { src: "assets/line-28.png", durationMs: 2200, pauseAfterMs: 320, fallbackText: "Hi vọng khi còn học ở đây sẽ còn được gặp thành" },
+        { src: "assets/line-29.png", durationMs: 2100, pauseAfterMs: 340, fallbackText: "thêm vài lần nữa. chúc thành thượng lộ bình an," },
+        { src: "assets/line-30.png", durationMs: 2050, pauseAfterMs: 320, fallbackText: "luôn cười và vui vẻ như những ngày chúng ta" },
+        { src: "assets/line-31.png", durationMs: 2050, pauseAfterMs: 380, fallbackText: "còn gặp nhau. Chúc thành nhiều sức khỏe nhé." },
+        { src: "assets/line-32.png", durationMs: 1750, pauseAfterMs: 500, fallbackText: "Thân ái và hẹn gặp lại m !" }
+      ],
+
+      /* Danh sách ảnh kỷ niệm Polaroid: 2 ảnh trên — ảnh chân dung 1 mình Thành ở trung tâm — 2 ảnh dưới */
+      diningHeading: "",
+      photos: [
+        { src: "assets/photo-01.jpg", caption: "", ratio: "3 / 4", tilt: -2.4, focal: "center 72%", fallbackTheme: "park" },
+        { src: "assets/photo-02.jpg", caption: "", ratio: "3 / 2", tilt: 2.2, focal: "center center", fallbackTheme: "road" },
+        { src: "assets/photo-hero.jpg", caption: "", ratio: "3 / 2", tilt: -1.1, focal: "center 28%", isHero: true, fallbackTheme: "flight" },
+        { src: "assets/photo-03.jpg", caption: "", ratio: "3 / 4", tilt: -2.0, focal: "center 52%", fallbackTheme: "sunset" },
+        { src: "assets/photo-04.jpg", caption: "", ratio: "4 / 3", tilt: 2.3, focal: "center center", fallbackTheme: "sunset" }
+      ],
+
+      /* Cấu hình âm thanh & độ lệch thời gian (ms) giữa hiệu ứng hình và âm */
+      audio: {
+        music: {
+          src: "assets/music.mp3",
+          volume: 0.20,         // Nhạc nền nhẹ nhàng khi mở web & sau khi ký tên xong
+          duckedVolume: 0.06,   // Hạ nhỏ hẳn lúc đang viết để nghe rõ tiếng bút
+          duckFadeMs: 700,      // Thời gian giảm/tăng âm lượng mượt (ms)
+          delayMs: 0
+        },
+        sfx: {
+          cardOpen:    { src: "assets/sfx/card-open.mp3",    volume: 0.95, delayMs: 0 },
+          paperSlide:  { src: "assets/sfx/paper-slide.mp3",  volume: 0.95, delayMs: 60 },
+          paperUnfold: { src: "assets/sfx/paper-unfold.mp3", volume: 1.00, delayMs: 40 },
+          penWriting:  { src: "assets/sfx/pen-writing.mp3",  volume: 0.90, delayMs: 0, fadeMs: 140 }
+        }
+      },
+
+      /* Thời gian chuyển cảnh giữa 3 bước chạm (ms) */
+      timings: {
+        step1Transition: 1850,
+        step2Transition: 1650,
+        step3Unfold: 1350
+      }
+    };
+
+    /* =========================================================================
+       2. TRẠNG THÁI ỨNG DỤNG & THAM CHIẾU DOM
+       ========================================================================= */
+    const state = {
+      step: 0,           // 0: Thiệp đóng | 1: Thiệp mở | 2: Rút giấy | 3: Mở phẳng & viết | 4: Hoàn tất
+      isAnimating: false,
+      skipRequested: false,
+      skipResolver: null,
+      hasRealLinePngs: false,
+      lastUserScrollAt: 0,
+      lastLayoutWidth: window.innerWidth,
+      prefersReducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    };
+
+    const dom = {
+      dustLayer: document.getElementById("dustLayer"),
+      loadingScreen: document.getElementById("loadingScreen"),
+      audioToggle: document.getElementById("audioToggle"),
+      skipBtn: document.getElementById("skipBtn"),
+      stageContainer: document.getElementById("stageContainer"),
+      introStage: document.getElementById("introStage"),
+      cardRecipient: document.getElementById("cardRecipient"),
+      foldedPaper: document.getElementById("foldedPaper"),
+      paperAssembly: document.getElementById("paperAssembly"),
+      paperTopHalf: document.getElementById("paperTopHalf"),
+      paperPreviewDate: document.getElementById("paperPreviewDate"),
+      tapHint: document.getElementById("tapHint"),
+      letterWrapper: document.getElementById("letterWrapper"),
+      letterSheet: document.querySelector(".letter-sheet"),
+      letterDate: document.getElementById("letterDate"),
+      letterBody: document.getElementById("letterBody"),
+      endingSection: document.getElementById("endingSection"),
+      closingHeading: document.getElementById("closingHeading"),
+      polaroidGrid: document.getElementById("polaroidGrid"),
+      finalWishBox: document.getElementById("finalWishBox"),
+      finalWishText: document.getElementById("finalWishText"),
+      finalSignatureImg: document.getElementById("finalSignatureImg"),
+      finalSignature: document.getElementById("finalSignature"),
+      lightbox: document.getElementById("lightbox"),
+      lightboxImg: document.getElementById("lightboxImg"),
+      lightboxCaption: document.getElementById("lightboxCaption"),
+      lightboxClose: document.getElementById("lightboxClose")
+    };
+
+    /* =========================================================================
+       3. HÀM TẠO PLACEHOLDER SVG KHI CHƯA CÓ ẢNH THẬT
+       ========================================================================= */
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function createPhotoPlaceholderSvg(theme, caption) {
+      const palettes = {
+        sunset: { sky1: "#e6b482", sky2: "#c27d5b", ground: "#4f3729", accent: "#fde4b4" },
+        road:   { sky1: "#9bb3bf", sky2: "#d8c4a6", ground: "#5c4d41", accent: "#f6e7cb" },
+        park:   { sky1: "#bfd1b0", sky2: "#e8dcbe", ground: "#49583e", accent: "#f9eed2" },
+        flight: { sky1: "#8ca4c0", sky2: "#e7b999", ground: "#3b4254", accent: "#fff1d6" }
+      };
+      const p = palettes[theme] || palettes.sunset;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${p.sky1}"/>
+              <stop offset="100%" stop-color="${p.sky2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#g)"/>
+          <circle cx="290" cy="88" r="34" fill="${p.accent}" opacity="0.82"/>
+          <path d="M0 215 Q120 172 240 205 T400 190 L400 300 L0 300 Z" fill="${p.ground}" opacity="0.86"/>
+          <path d="M0 245 Q170 220 400 242 L400 300 L0 300 Z" fill="#2d1f16" opacity="0.45"/>
+          <text x="20" y="278" font-family="Georgia, serif" font-size="13" fill="#f7ebd4" opacity="0.72">
+            ${escapeXml(caption)} (ảnh mẫu)
+          </text>
+        </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    /* =========================================================================
+       4. HỆ THỐNG ÂM THANH (Web Audio API + Fallback + Mute + Tab Visibility)
+       ========================================================================= */
+    class SoundEngine {
+      constructor(audioConfig) {
+        this.config = audioConfig;
+        this.ctx = null;
+        this.masterGain = null;
+        this.unlocked = false;
+        this.isMuted = false;
+        this.buffers = new Map();
+        this.htmlFallbacks = new Map();
+        this.penSource = null;
+        this.penGain = null;
+        this.penLockedOff = false;
+        this.musicPlaying = false;
+        this.musicNode = null;
+        this.musicGain = null;
+        this.musicHtml = null;
+        this.isMusicDucked = false;
+        this.musicHtmlRampId = null;
+      }
+
+      getTargetMusicVolume() {
+        if (this.isMuted) return 0;
+        return this.isMusicDucked
+          ? (this.config.music.duckedVolume ?? 0.12)
+          : (this.config.music.volume ?? 0.40);
+      }
+
+      /* Khởi tạo AudioContext & mở khóa ngay trong thao tác chạm đầu tiên */
+      unlock() {
+        if (this.unlocked) {
+          if (this.ctx && this.ctx.state === "suspended" && !this.isMuted) {
+            this.ctx.resume().catch(() => {});
+          }
+          return;
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          try {
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.isMuted ? 0 : 1;
+            this.masterGain.connect(this.ctx.destination);
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (_) {
+            this.ctx = null;
+          }
+        }
+        this.unlocked = true;
+      }
+
+      /* Tải trước tất cả file âm thanh; nếu lỗi/thiếu file vẫn chạy bình thường */
+      preloadAll() {
+        const list = [
+          { key: "music", ...this.config.music },
+          { key: "cardOpen", ...this.config.sfx.cardOpen },
+          { key: "paperSlide", ...this.config.sfx.paperSlide },
+          { key: "paperUnfold", ...this.config.sfx.paperUnfold },
+          { key: "penWriting", ...this.config.sfx.penWriting }
+        ];
+
+        list.forEach((item) => {
+          if (!item || !item.src) return;
+
+          // Dự phòng HTMLAudioElement (hữu ích khi mở trực tiếp qua file://)
+          try {
+            const el = new Audio();
+            el.preload = "auto";
+            el.src = item.src;
+            el.volume = item.volume ?? 0.5;
+            el.addEventListener("error", () => {
+              this.htmlFallbacks.delete(item.key);
+            });
+            this.htmlFallbacks.set(item.key, el);
+          } catch (_) {}
+
+          // Giải mã bằng Web Audio API để điều chỉnh âm lượng & fade mượt trên iOS Safari
+          fetch(item.src)
+            .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject()))
+            .then((buf) => {
+              if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                  this.ctx = new AudioCtx();
+                  this.masterGain = this.ctx.createGain();
+                  this.masterGain.gain.value = this.isMuted ? 0 : 1;
+                  this.masterGain.connect(this.ctx.destination);
+                }
+              }
+              return this.ctx ? this.ctx.decodeAudioData(buf) : Promise.reject();
+            })
+            .then((decoded) => {
+              this.buffers.set(item.key, decoded);
+              if (item.key === "music" && !this.musicPlaying && !this.isMuted && this.ctx && this.ctx.state === "running") {
+                this.startMusic();
+              }
+            })
+            .catch(() => {
+              // Bỏ qua lặng lẽ nếu file âm thanh chưa tồn tại hoặc trình duyệt chặn fetch file://
+            });
+        });
+      }
+
+      /* Phát một hiệu ứng âm thanh ngắn (cardOpen, paperSlide, paperUnfold) */
+      playSfx(key) {
+        const cfg = this.config.sfx[key];
+        if (!cfg || this.isMuted) return;
+
+        const playNow = () => {
+          if (this.isMuted) return;
+          const buffer = this.buffers.get(key);
+          if (this.ctx && buffer) {
+            try {
+              const src = this.ctx.createBufferSource();
+              const gain = this.ctx.createGain();
+              src.buffer = buffer;
+              gain.gain.value = cfg.volume ?? 0.7;
+              src.connect(gain);
+              gain.connect(this.masterGain);
+              src.start(0);
+              return;
+            } catch (_) {}
+          }
+
+          const htmlAudio = this.htmlFallbacks.get(key);
+          if (htmlAudio) {
+            try {
+              htmlAudio.currentTime = 0;
+              htmlAudio.volume = cfg.volume ?? 0.7;
+              htmlAudio.play().catch(() => {});
+            } catch (_) {}
+          }
+        };
+
+        if (cfg.delayMs > 0) {
+          setTimeout(playNow, cfg.delayMs);
+        } else {
+          playNow();
+        }
+      }
+
+      /* Bắt đầu phát nhạc nền (tự thử phát ngay khi mở web, hoặc ngay cú chạm đầu tiên nếu trình duyệt chặn autoplay) */
+      startMusic() {
+        if (this.musicPlaying || this.isMuted || !this.config.music?.src) return;
+
+        const playMusicNow = () => {
+          if (this.musicPlaying || this.isMuted) return;
+          const targetVol = this.getTargetMusicVolume();
+          const buffer = this.buffers.get("music");
+
+          if (this.ctx && buffer && this.ctx.state === "running") {
+            try {
+              const src = this.ctx.createBufferSource();
+              const gain = this.ctx.createGain();
+              src.buffer = buffer;
+              src.loop = true;
+              gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+              gain.gain.linearRampToValueAtTime(
+                Math.max(0.0001, targetVol),
+                this.ctx.currentTime + 1.0
+              );
+              src.connect(gain);
+              gain.connect(this.masterGain);
+              src.start(0);
+              this.musicNode = src;
+              this.musicGain = gain;
+              this.musicPlaying = true;
+              return;
+            } catch (_) {}
+          }
+
+          const htmlAudio = this.htmlFallbacks.get("music");
+          if (htmlAudio) {
+            try {
+              htmlAudio.loop = true;
+              htmlAudio.volume = targetVol;
+              const playPromise = htmlAudio.play();
+              if (playPromise && typeof playPromise.then === "function") {
+                playPromise.then(() => {
+                  this.musicHtml = htmlAudio;
+                  this.musicPlaying = true;
+                }).catch(() => {
+                  // Trình duyệt di động chặn autoplay trước tương tác -> giữ musicPlaying = false để phát ngay lần chạm đầu
+                });
+              } else {
+                this.musicHtml = htmlAudio;
+                this.musicPlaying = true;
+              }
+            } catch (_) {}
+          }
+        };
+
+        const delay = this.config.music.delayMs ?? 0;
+        if (delay > 0) {
+          setTimeout(playMusicNow, delay);
+        } else {
+          playMusicNow();
+        }
+      }
+
+      /* Giảm nhỏ nhạc nền khi chữ đang được viết, tăng lại bình thường khi viết xong */
+      duckMusic(isDucked) {
+        this.isMusicDucked = isDucked;
+        const targetVol = this.getTargetMusicVolume();
+        const fadeMs = this.config.music.duckFadeMs ?? 700;
+
+        if (this.ctx && this.musicGain) {
+          try {
+            const now = this.ctx.currentTime;
+            this.musicGain.gain.cancelScheduledValues(now);
+            this.musicGain.gain.setValueAtTime(Math.max(0.0001, this.musicGain.gain.value), now);
+            this.musicGain.gain.linearRampToValueAtTime(Math.max(0.0001, targetVol), now + fadeMs / 1000);
+          } catch (_) {}
+        }
+
+        if (this.musicHtml) {
+          if (this.musicHtmlRampId) {
+            cancelAnimationFrame(this.musicHtmlRampId);
+            this.musicHtmlRampId = null;
+          }
+          const startVol = this.musicHtml.volume;
+          const startTime = performance.now();
+          const stepRamp = (now) => {
+            const t = Math.min(1, (now - startTime) / fadeMs);
+            const eased = t * (2 - t);
+            try {
+              this.musicHtml.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * eased));
+            } catch (_) {}
+            if (t < 1) {
+              this.musicHtmlRampId = requestAnimationFrame(stepRamp);
+            } else {
+              this.musicHtmlRampId = null;
+            }
+          };
+          this.musicHtmlRampId = requestAnimationFrame(stepRamp);
+        }
+      }
+
+      resetPenLock() {
+        this.penLockedOff = false;
+      }
+
+      /* Tiếng bút viết: lặp và fade-in mượt (~140ms) */
+      startPenLoop() {
+        if (this.isMuted || this.penLockedOff) return;
+        const cfg = this.config.sfx.penWriting;
+        const fadeSec = (cfg.fadeMs ?? 150) / 1000;
+        const targetVol = cfg.volume ?? 0.90;
+
+        const buffer = this.buffers.get("penWriting");
+        if (this.ctx && buffer) {
+          try {
+            if (!this.penSource) {
+              const src = this.ctx.createBufferSource();
+              const gain = this.ctx.createGain();
+              src.buffer = buffer;
+              src.loop = true;
+              gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+              src.connect(gain);
+              gain.connect(this.masterGain);
+              src.start(0);
+              this.penSource = src;
+              this.penGain = gain;
+            }
+            const now = this.ctx.currentTime;
+            this.penGain.gain.cancelScheduledValues(now);
+            this.penGain.gain.setValueAtTime(this.penGain.gain.value, now);
+            this.penGain.gain.linearRampToValueAtTime(targetVol, now + fadeSec);
+            return;
+          } catch (_) {}
+        }
+
+        const htmlAudio = this.htmlFallbacks.get("penWriting");
+        if (htmlAudio) {
+          try {
+            htmlAudio.loop = true;
+            htmlAudio.volume = Math.min(1, targetVol);
+            const p = htmlAudio.play();
+            if (p && typeof p.then === "function") {
+              p.then(() => {
+                if (this.penLockedOff || this.isMuted) {
+                  htmlAudio.pause();
+                  htmlAudio.currentTime = 0;
+                }
+              }).catch(() => {});
+            }
+          } catch (_) {}
+        }
+      }
+
+      /* Fade out nhẹ tiếng bút khi nghỉ giữa các dòng */
+      fadeOutPen(immediate = false) {
+        const cfg = this.config.sfx.penWriting;
+        const fadeSec = immediate ? 0.02 : (cfg.fadeMs ?? 150) / 1000;
+
+        if (this.ctx && this.penGain) {
+          try {
+            const now = this.ctx.currentTime;
+            this.penGain.gain.cancelScheduledValues(now);
+            this.penGain.gain.setValueAtTime(this.penGain.gain.value, now);
+            this.penGain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+
+            if (immediate && this.penSource) {
+              const oldSrc = this.penSource;
+              const oldGain = this.penGain;
+              oldSrc.stop(now + 0.03);
+              setTimeout(() => {
+                try { oldSrc.disconnect(); oldGain.disconnect(); } catch (_) {}
+              }, 60);
+              this.penSource = null;
+              this.penGain = null;
+            }
+          } catch (_) {}
+        }
+
+        const htmlAudio = this.htmlFallbacks.get("penWriting");
+        if (htmlAudio) {
+          try {
+            htmlAudio.pause();
+            if (immediate) htmlAudio.currentTime = 0;
+          } catch (_) {}
+        }
+      }
+
+      stopPenCompletely() {
+        this.penLockedOff = true;
+        this.fadeOutPen(true);
+      }
+
+      setMuted(muted) {
+        this.isMuted = muted;
+        if (this.ctx && this.masterGain) {
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setValueAtTime(muted ? 0 : 1, now);
+        }
+        if (this.musicHtml) {
+          this.musicHtml.volume = this.getTargetMusicVolume();
+        }
+        if (muted) {
+          this.fadeOutPen(true);
+        }
+      }
+
+      handleVisibilityChange(hidden) {
+        if (hidden) {
+          if (this.ctx && this.ctx.state === "running") {
+            this.ctx.suspend().catch(() => {});
+          }
+          if (this.musicHtml && !this.musicHtml.paused) {
+            this.musicHtml.pause();
+          }
+          const penHtml = this.htmlFallbacks.get("penWriting");
+          if (penHtml && !penHtml.paused) penHtml.pause();
+        } else if (!this.isMuted) {
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          if (this.musicHtml && this.musicPlaying) {
+            this.musicHtml.play().catch(() => {});
+          }
+        }
+      }
+    }
+
+    const sound = new SoundEngine(CONFIG.audio);
+
+    /* =========================================================================
+       5. KHỞI TẠO HẠT BỤI SÁNG & PRELOAD HÌNH ẢNH
+       ========================================================================= */
+    function initDustMotes() {
+      if (state.prefersReducedMotion) return;
+      const count = 16;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+        const mote = document.createElement("span");
+        mote.className = "dust-mote";
+        const size = (2 + Math.random() * 3.5).toFixed(1);
+        mote.style.width = `${size}px`;
+        mote.style.height = `${size}px`;
+        mote.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        mote.style.top = `${(15 + Math.random() * 80).toFixed(1)}%`;
+        mote.style.setProperty("--dust-dur", `${(11 + Math.random() * 11).toFixed(1)}s`);
+        mote.style.setProperty("--dust-delay", `${(-Math.random() * 14).toFixed(1)}s`);
+        mote.style.setProperty("--dust-alpha", (0.25 + Math.random() * 0.35).toFixed(2));
+        mote.style.setProperty("--dust-dx", `${(-22 + Math.random() * 44).toFixed(0)}px`);
+        frag.appendChild(mote);
+      }
+      dom.dustLayer.appendChild(frag);
+    }
+
+    /* Tải trước ảnh dòng thư (ưu tiên) và ảnh kỷ niệm, tự thay placeholder nếu file lỗi */
+    function preloadImageWithFallback(src, fallbackGenerator) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        let settled = false;
+        const finish = (finalSrc) => {
+          if (!settled) {
+            settled = true;
+            resolve(finalSrc);
+          }
+        };
+        img.onload = () => finish(src);
+        img.onerror = () => finish(fallbackGenerator());
+        img.src = src;
+        // Bảo vệ nếu mạng chậm: sau 3.5s vẫn cho tiếp tục trang
+        setTimeout(() => finish(src), 3500);
+      });
+    }
+
+    function preloadImageAvailability(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        let settled = false;
+        const finish = (ok) => {
+          if (!settled) {
+            settled = true;
+            resolve(ok);
+          }
+        };
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
+        img.src = src;
+        setTimeout(() => finish(false), 3500);
+      });
+    }
+
+    async function preloadAssets() {
+      const linePromises = CONFIG.lines.map((line) =>
+        preloadImageAvailability(line.src).then((exists) => {
+          line.useFallbackText = !exists;
+        })
+      );
+
+      const photoPromises = CONFIG.photos.map((photo) =>
+        preloadImageWithFallback(photo.src, () => createPhotoPlaceholderSvg(photo.fallbackTheme, photo.caption))
+          .then((resolvedSrc) => { photo.resolvedSrc = resolvedSrc; })
+      );
+
+      // Chờ ưu tiên kiểm tra xem có bộ ảnh PNG thật không, ảnh kỷ niệm tải song song
+      await Promise.all(linePromises);
+      state.hasRealLinePngs = CONFIG.lines.length > 0 && CONFIG.lines.every((line) => !line.useFallbackText);
+      Promise.all(photoPromises);
+
+      dom.loadingScreen.classList.add("is-hidden");
+    }
+
+    /* =========================================================================
+       6. DỰNG NỘI DUNG LÁ THƯ & BỘ ẢNH POLAROID TỪ CONFIG
+       ========================================================================= */
+    function buildContinuousParagraphLines() {
+      dom.letterBody.innerHTML = "";
+      const frag = document.createDocumentFragment();
+
+      CONFIG.paragraphs.forEach((paraText, pIdx) => {
+        const words = String(paraText).trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return;
+
+        // Đo ngắt dòng tự nhiên theo đúng chiều rộng thật của tờ giấy trên màn hình
+        const measure = document.createElement("div");
+        measure.className = "letter-measure";
+        const wordEls = words.map((w, idx) => {
+          const span = document.createElement("span");
+          span.className = "m-word";
+          span.textContent = idx < words.length - 1 ? `${w} ` : w;
+          measure.appendChild(span);
+          return { text: w, el: span };
+        });
+
+        dom.letterBody.appendChild(measure);
+
+        const visualLines = [];
+        let currentLine = [];
+        let currentTop = null;
+
+        wordEls.forEach(({ text, el }) => {
+          const top = el.offsetTop;
+          if (currentTop === null || Math.abs(top - currentTop) <= 3) {
+            currentLine.push(text);
+            if (currentTop === null) currentTop = top;
+          } else {
+            visualLines.push(currentLine.join(" "));
+            currentLine = [text];
+            currentTop = top;
+          }
+        });
+        if (currentLine.length) {
+          visualLines.push(currentLine.join(" "));
+        }
+        measure.remove();
+
+        visualLines.forEach((lineText, lIdx) => {
+          const durationMs = Math.max(1050, Math.min(1850, Math.round(lineText.length * 25)));
+          const isLastOfPara = lIdx === visualLines.length - 1;
+          const pauseMs = isLastOfPara && pIdx === 0 ? 340 : 180;
+
+          const row = document.createElement("div");
+          row.className = "letter-line is-text-fallback";
+          row.dataset.duration = String(durationMs);
+          row.dataset.pause = String(pauseMs);
+
+          const span = document.createElement("span");
+          span.className = "line-fallback-text";
+          span.textContent = lineText;
+          span.style.setProperty("--write-duration", `${durationMs}ms`);
+
+          row.appendChild(span);
+          frag.appendChild(row);
+        });
+      });
+
+      dom.letterBody.appendChild(frag);
+    }
+
+    function renderContentFromConfig() {
+      dom.cardRecipient.textContent = CONFIG.recipientName;
+      dom.paperPreviewDate.textContent = CONFIG.letterDate;
+      dom.letterDate.textContent = CONFIG.letterDate;
+      dom.closingHeading.textContent = CONFIG.closingHeading;
+      dom.finalWishText.textContent = CONFIG.finalWish;
+      dom.finalSignature.textContent = CONFIG.signature;
+      if (CONFIG.signatureImage) {
+        dom.finalSignatureImg.src = CONFIG.signatureImage;
+        dom.finalSignatureImg.style.display = "block";
+        dom.finalSignatureImg.addEventListener("error", () => {
+          dom.finalSignatureImg.style.display = "none";
+        }, { once: true });
+      } else {
+        dom.finalSignatureImg.style.display = "none";
+      }
+
+      // Nếu có ảnh PNG chữ viết tay thật thì dựng từ CONFIG.lines; ngược lại đợi bước 3 đo đoạn văn tự nhiên
+      if (state.hasRealLinePngs) {
+        const lineFrag = document.createDocumentFragment();
+        CONFIG.lines.forEach((line, index) => {
+          const row = document.createElement("div");
+          row.className = "letter-line";
+          row.dataset.index = String(index);
+          row.dataset.duration = String(line.durationMs || 2000);
+          row.dataset.pause = String(line.pauseAfterMs ?? 400);
+
+          const img = document.createElement("img");
+          img.alt = line.fallbackText || `Dòng thư ${index + 1}`;
+          img.src = line.src;
+          img.style.setProperty("--write-duration", `${line.durationMs || 2000}ms`);
+          row.appendChild(img);
+          lineFrag.appendChild(row);
+        });
+        dom.letterBody.appendChild(lineFrag);
+      }
+
+      // Dựng bộ ảnh Polaroid kỷ niệm (không chèn chữ dưới ảnh; giữ đúng tỉ lệ ngang cho ảnh tập thể để không cắt mất Thành)
+      const buildPolaroidCard = (photo, idx) => {
+        const card = document.createElement("figure");
+        card.className = photo.isHero ? "polaroid-card is-hero" : "polaroid-card";
+        card.style.margin = "0";
+        card.style.setProperty("--tilt", `${photo.tilt ?? 0}deg`);
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", photo.caption ? `Xem ảnh: ${photo.caption}` : `Xem ảnh kỷ niệm ${idx + 1}`);
+
+        const frame = document.createElement("div");
+        frame.className = "polaroid-frame";
+        if (photo.ratio) {
+          frame.style.setProperty("--ratio", photo.ratio);
+        }
+
+        const img = document.createElement("img");
+        img.alt = photo.caption || `Ảnh kỷ niệm ${idx + 1}`;
+        img.src = photo.resolvedSrc || photo.src;
+        if (photo.focal) {
+          img.style.setProperty("--focal", photo.focal);
+        }
+        img.addEventListener("error", () => {
+          img.src = createPhotoPlaceholderSvg(photo.fallbackTheme, photo.caption || "Kỷ niệm");
+        }, { once: true });
+
+        frame.appendChild(img);
+        card.appendChild(frame);
+
+        const openHandler = () => openLightbox(img.src, photo.caption || "");
+        card.addEventListener("click", openHandler);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openHandler();
+          }
+        });
+        return card;
+      };
+
+      const photoFrag = document.createDocumentFragment();
+      const topRow = document.createElement("div");
+      topRow.className = "polaroid-row";
+      if (CONFIG.photos[0]) topRow.appendChild(buildPolaroidCard(CONFIG.photos[0], 0));
+      if (CONFIG.photos[1]) topRow.appendChild(buildPolaroidCard(CONFIG.photos[1], 1));
+      if (topRow.children.length) photoFrag.appendChild(topRow);
+
+      if (CONFIG.photos[2]) {
+        photoFrag.appendChild(buildPolaroidCard(CONFIG.photos[2], 2));
+      }
+
+      if (CONFIG.photos.length > 3) {
+        if (CONFIG.diningHeading) {
+          const label = document.createElement("div");
+          label.className = "polaroid-group-label";
+          label.textContent = CONFIG.diningHeading;
+          photoFrag.appendChild(label);
+        }
+        const diningRow = document.createElement("div");
+        diningRow.className = "polaroid-row";
+        for (let i = 3; i < CONFIG.photos.length; i++) {
+          diningRow.appendChild(buildPolaroidCard(CONFIG.photos[i], i));
+        }
+        photoFrag.appendChild(diningRow);
+      }
+      dom.polaroidGrid.appendChild(photoFrag);
+    }
+
+    /* =========================================================================
+       7. LUỒNG 3 LẦN CHẠM & VIẾT TỪNG DÒNG CHỮ
+       ========================================================================= */
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const sleepWrite = (ms) => new Promise((resolve) => {
+      if (state.skipRequested) {
+        resolve();
+        return;
+      }
+      const timer = setTimeout(() => {
+        state.skipResolver = null;
+        resolve();
+      }, ms);
+      state.skipResolver = () => {
+        clearTimeout(timer);
+        state.skipResolver = null;
+        resolve();
+      };
+    });
+
+    function updateHint(text) {
+      if (!text) {
+        dom.tapHint.classList.add("is-hidden");
+        return;
+      }
+      dom.tapHint.classList.remove("is-hidden");
+      dom.tapHint.textContent = text;
+    }
+
+    function ensureLineInView(element) {
+      // Nếu người dùng vừa tự cuộn tay trong 3.5 giây gần nhất thì không giật lại màn hình
+      if (Date.now() - state.lastUserScrollAt < 3500) return;
+      const rect = element.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (rect.bottom > vh * 0.80 || rect.top < vh * 0.14) {
+        element.scrollIntoView({
+          behavior: state.prefersReducedMotion ? "auto" : "smooth",
+          block: "center"
+        });
+      }
+    }
+
+    async function handleStageInteraction() {
+      if (state.isAnimating) return;
+
+      // Chạm lần 1: Mở khóa audio, phát card-open + nhạc nền, mở bìa thiệp 3D
+      if (state.step === 0) {
+        state.isAnimating = true;
+        sound.unlock();
+        sound.playSfx("cardOpen");
+        sound.startMusic();
+
+        state.step = 1;
+        dom.introStage.dataset.step = "1";
+        updateHint("Chạm vào tờ giấy");
+
+        await sleep(state.prefersReducedMotion ? 220 : CONFIG.timings.step1Transition);
+        state.isAnimating = false;
+        return;
+      }
+
+      // Chạm lần 2: Rút tờ giấy gấp đôi ra khỏi thiệp, thiệp mờ dần và biến mất
+      if (state.step === 1) {
+        state.isAnimating = true;
+        sound.playSfx("paperSlide");
+
+        state.step = 2;
+        dom.introStage.dataset.step = "2";
+        updateHint("Chạm để mở giấy");
+
+        await sleep(state.prefersReducedMotion ? 220 : CONFIG.timings.step2Transition);
+        state.isAnimating = false;
+        return;
+      }
+
+      // Chạm lần 3: Mở phẳng tờ giấy 3D quanh đường gấp giữa rồi bắt đầu viết từng dòng
+      if (state.step === 2) {
+        state.isAnimating = true;
+        sound.playSfx("paperUnfold");
+
+        state.step = 3;
+        dom.introStage.dataset.step = "3";
+        updateHint("");
+
+        await sleep(state.prefersReducedMotion ? 220 : CONFIG.timings.step3Unfold);
+
+        if (state.prefersReducedMotion) {
+          dom.introStage.classList.add("is-hidden");
+          dom.stageContainer.classList.add("is-reading-mode");
+          dom.letterWrapper.classList.add("is-mounted", "is-visible");
+          if (!state.hasRealLinePngs) buildContinuousParagraphLines();
+          state.isAnimating = false;
+          startWritingSequence();
+          return;
+        }
+
+        // Ghim cố định khung tờ giấy vừa mở phẳng để đo vị trí chuẩn xác (kể cả khi màn hình ngang thu nhỏ scale)
+        window.scrollTo(0, 0);
+        const introRect = dom.introStage.getBoundingClientRect();
+        const startRect = dom.paperTopHalf.getBoundingClientRect();
+        const introScale = dom.introStage.offsetWidth ? (introRect.width / dom.introStage.offsetWidth) : 1;
+
+        dom.introStage.style.position = "fixed";
+        dom.introStage.style.left = `${introRect.left + introRect.width / 2}px`;
+        dom.introStage.style.top = `${introRect.top + introRect.height / 2}px`;
+        dom.introStage.style.transform = `translate(-50%, -50%) scale(${introScale})`;
+        dom.introStage.style.margin = "0";
+        dom.introStage.style.zIndex = "6";
+        dom.introStage.style.pointerEvents = "none";
+
+        dom.stageContainer.classList.add("is-reading-mode");
+        dom.letterWrapper.style.transition = "none";
+        dom.letterWrapper.style.opacity = "0";
+        dom.letterWrapper.classList.add("is-mounted");
+        if (!state.hasRealLinePngs) buildContinuousParagraphLines();
+
+        const endRect = dom.letterSheet.getBoundingClientRect();
+        const scale0 = startRect.width / endRect.width;
+        const dx = (startRect.left + startRect.width / 2) - (endRect.left + endRect.width / 2);
+        const dy = startRect.top - endRect.top;
+
+        // Đặt tờ thư thật khớp khít vị trí & tỉ lệ tờ giấy vừa mở
+        dom.letterWrapper.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale0})`;
+        void dom.letterWrapper.offsetWidth;
+
+        // Hòa tan êm tại chỗ (~260ms) để nối liền mạch thành một tờ giấy duy nhất
+        dom.letterWrapper.style.transition = "opacity 0.26s ease";
+        dom.letterWrapper.style.opacity = "1";
+        dom.introStage.style.transition = "opacity 0.26s ease";
+        dom.introStage.style.opacity = "0";
+
+        await sleep(270);
+        dom.introStage.classList.add("is-hidden");
+        dom.introStage.removeAttribute("style");
+
+        // Zoom nhẹ lại gần tờ giấy để bắt đầu viết chữ
+        dom.letterWrapper.style.transition = "transform 1.05s var(--ease-gentle)";
+        dom.letterWrapper.style.transform = "translate3d(0, 0, 0) scale(1)";
+
+        await sleep(1080);
+        dom.letterWrapper.classList.add("is-visible");
+        dom.letterWrapper.style.transition = "";
+        dom.letterWrapper.style.transform = "";
+        dom.letterWrapper.style.opacity = "";
+
+        state.isAnimating = false;
+        startWritingSequence();
+      }
+    }
+
+    async function startWritingSequence() {
+      const lineEls = Array.from(dom.letterBody.querySelectorAll(".letter-line"));
+
+      if (state.prefersReducedMotion) {
+        lineEls.forEach((el) => el.classList.add("is-revealed-instant", "is-written"));
+        await showEndingSequence();
+        state.step = 4;
+        return;
+      }
+
+      dom.skipBtn.classList.add("is-visible");
+      sound.resetPenLock();
+      // Hạ nhỏ nhạc nền nhẹ nhàng để nghe rõ tiếng bút viết
+      sound.duckMusic(true);
+
+      for (let i = 0; i < lineEls.length; i++) {
+        if (state.skipRequested) break;
+
+        const el = lineEls[i];
+        const duration = Number(el.dataset.duration) || 1500;
+        const pause = Number(el.dataset.pause) ?? 200;
+
+        ensureLineInView(el);
+
+        // Bắt đầu nét bút & âm thanh pen-writing
+        el.classList.add("is-writing");
+        sound.startPenLoop();
+
+        await sleepWrite(duration);
+        if (state.skipRequested) break;
+
+        el.classList.remove("is-writing");
+        el.classList.add("is-written");
+
+        // Nghỉ giữa dòng: fade out nhẹ tiếng bút (~140ms)
+        sound.fadeOutPen(false);
+        await sleepWrite(pause);
+      }
+
+      dom.skipBtn.classList.remove("is-visible");
+
+      if (state.skipRequested) {
+        sound.stopPenCompletely();
+        sound.duckMusic(false);
+        lineEls.forEach((el) => {
+          el.classList.remove("is-writing");
+          el.classList.add("is-revealed-instant", "is-written");
+        });
+      } else {
+        // Tạm ngừng tiếng bút trong lúc bộ ảnh Polaroid hiện ra
+        sound.fadeOutPen(false);
+      }
+
+      await showEndingSequence();
+      state.step = 4;
+    }
+
+    async function showEndingSequence() {
+      dom.endingSection.classList.add("is-visible");
+      await sleep(80);
+      dom.closingHeading.classList.add("is-shown");
+      ensureLineInView(dom.closingHeading);
+
+      const items = Array.from(dom.polaroidGrid.querySelectorAll(".polaroid-card, .polaroid-group-label"));
+      for (let i = 0; i < items.length; i++) {
+        await sleep(state.prefersReducedMotion ? 60 : 220);
+        items[i].classList.add("is-shown");
+      }
+
+      await sleep(state.prefersReducedMotion ? 80 : 320);
+      dom.finalWishBox.classList.add("is-shown");
+      ensureLineInView(dom.finalWishBox);
+
+      // Ký tên ở cuối thư: phát tiếng bút viết theo nét ký rồi tắt hẳn tiếng bút và tăng nhạc nền lại bình thường
+      if (state.prefersReducedMotion || state.skipRequested) {
+        dom.finalSignatureImg.classList.add("is-revealed-instant", "is-signed");
+        sound.stopPenCompletely();
+        sound.duckMusic(false);
+      } else {
+        await sleep(220);
+        dom.finalSignatureImg.classList.add("is-signing");
+        sound.startPenLoop();
+        await sleepWrite(1100);
+        dom.finalSignatureImg.classList.remove("is-signing");
+        dom.finalSignatureImg.classList.add("is-signed");
+        sound.stopPenCompletely();
+        sound.duckMusic(false);
+      }
+    }
+
+    /* =========================================================================
+       8. LIGHTBOX & SỰ KIỆN TƯƠNG TÁC
+       ========================================================================= */
+    function openLightbox(src, caption) {
+      dom.lightboxImg.src = src;
+      dom.lightboxImg.alt = caption || "Ảnh kỷ niệm";
+      dom.lightboxCaption.textContent = caption;
+      dom.lightboxCaption.style.display = caption ? "block" : "none";
+      dom.lightbox.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      dom.lightbox.classList.remove("is-open");
+      document.body.style.overflow = "";
+    }
+
+    function bindEvents() {
+      // Thử mở khóa & phát nhạc nền ngay ở cú chạm đầu tiên bất kỳ trên màn hình (nếu trình duyệt chặn autoplay khi tải trang)
+      const unlockFirstGesture = (e) => {
+        if (e.target && e.target.closest && e.target.closest("#audioToggle")) return;
+        sound.unlock();
+        sound.startMusic();
+        if (sound.musicPlaying) {
+          document.removeEventListener("pointerdown", unlockFirstGesture);
+          document.removeEventListener("keydown", unlockFirstGesture);
+        }
+      };
+      document.addEventListener("pointerdown", unlockFirstGesture, { passive: true });
+      document.addEventListener("keydown", unlockFirstGesture);
+
+      // Chạm bước 1 trên thiệp, bước 2 & 3 trên tờ giấy (hoặc vùng sân khấu)
+      dom.introStage.addEventListener("click", handleStageInteraction);
+      dom.introStage.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleStageInteraction();
+        }
+      });
+
+      // Ghi nhận khi người dùng tự cuộn bằng tay trên điện thoại để không giật màn hình
+      const markUserScroll = () => {
+        state.lastUserScrollAt = Date.now();
+      };
+      window.addEventListener("touchmove", markUserScroll, { passive: true });
+      window.addEventListener("wheel", markUserScroll, { passive: true });
+
+      // Khi xoay ngang/dọc điện thoại sau khi đã hiện xong thư, căn lại ngắt dòng cho khớp chiều rộng mới
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        if (Math.abs(window.innerWidth - state.lastLayoutWidth) <= 12) return;
+        state.lastLayoutWidth = window.innerWidth;
+        if (state.step === 4 && !state.hasRealLinePngs) {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            buildContinuousParagraphLines();
+            dom.letterBody.querySelectorAll(".letter-line").forEach((el) => {
+              el.classList.add("is-revealed-instant", "is-written");
+            });
+          }, 160);
+        }
+      });
+
+      // Bấm "Bỏ qua hiệu ứng"
+      dom.skipBtn.addEventListener("click", () => {
+        state.skipRequested = true;
+        if (state.skipResolver) state.skipResolver();
+        sound.stopPenCompletely();
+        sound.duckMusic(false);
+        dom.skipBtn.classList.remove("is-visible");
+      });
+
+      // Nút loa bật/tắt âm thanh
+      dom.audioToggle.addEventListener("click", () => {
+        sound.unlock();
+        const nextMuted = !sound.isMuted;
+        sound.setMuted(nextMuted);
+        if (!nextMuted && !sound.musicPlaying) {
+          sound.startMusic();
+        }
+        dom.audioToggle.classList.toggle("is-muted", nextMuted);
+      });
+
+      // Tạm dừng âm thanh khi chuyển tab / thu nhỏ trình duyệt, phát lại khi quay về
+      document.addEventListener("visibilitychange", () => {
+        sound.handleVisibilityChange(document.hidden);
+      });
+
+      // Đóng lightbox xem ảnh
+      dom.lightboxClose.addEventListener("click", closeLightbox);
+      dom.lightbox.addEventListener("click", (e) => {
+        if (e.target === dom.lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && dom.lightbox.classList.contains("is-open")) {
+          closeLightbox();
+        }
+      });
+    }
+
+    /* =========================================================================
+       9. KHỞI CHẠY ỨNG DỤNG
+       ========================================================================= */
+    async function bootstrap() {
+      initDustMotes();
+      bindEvents();
+      sound.preloadAll();
+      // Thử phát nhạc nền ngay khi mở web (trên điện thoại nếu bị chặn autoplay sẽ tự phát ở cú chạm đầu tiên)
+      sound.startMusic();
+      await Promise.all([
+        preloadAssets(),
+        document.fonts ? Promise.race([document.fonts.ready, sleep(1200)]) : Promise.resolve()
+      ]);
+      renderContentFromConfig();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
